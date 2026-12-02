@@ -7,7 +7,6 @@ import { openApiDocument } from "./docs/openapi.js";
 import { globalLimiter } from "./middlewares/rate-limit.middleware.js";
 
 const app = express();
-const port = 3000;
 
 // Atrás de proxy reverso (nginx, Cloudflare...), TRUST_PROXY é o número de proxies
 // na frente da API, para o rate limit enxergar o IP real do cliente. Sem proxy, fica 0.
@@ -29,6 +28,6 @@ app.get("/docs/openapi.json", (req, res) => {
 app.use("/docs", swaggerUi.serve, swaggerUi.setup(openApiDocument));
 app.use(routes);
 
-app.listen(port, () => {
-  console.log(`Projeto rodando na ${port}`);
+app.listen(process.env.PORT, () => {
+  console.log(`Projeto rodando na ${process.env.PORT}`);
 });
