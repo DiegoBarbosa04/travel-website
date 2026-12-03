@@ -28,6 +28,9 @@ export const userLogin = async (req: Request, res: Response) => {
 
     res.cookie("user", token, {
       maxAge: 18000000,
+      httpOnly: true,
+      secure: true,
+      sameSite: "lax",
     });
 
     res.status(200).json(user);
