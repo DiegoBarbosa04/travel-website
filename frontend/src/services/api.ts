@@ -10,7 +10,6 @@ export const api = axios.create({
   headers: {
     "Content-Type": "application/json",
   },
-  withCredentials: true,
 });
 
 // O backend responde 429 quando o limite de requisições é excedido.
