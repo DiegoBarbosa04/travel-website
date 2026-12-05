@@ -18,6 +18,12 @@ app.use(express.json());
 app.get("/docs/openapi.json", (req, res) => {
   res.json(openApiDocument);
 });
+// Redirect relativo ("docs/", sem barra inicial): o navegador resolve a partir da URL que ele vê,
+// então funciona direto (/docs → /docs/) e atrás do proxy (/api/docs → /api/docs/).
+// O endsWith evita loop, já que o Express trata /docs e /docs/ como a mesma rota.
+app.get("/docs", (req, res, next) =>
+  req.path.endsWith("/") ? next() : res.redirect(301, "docs/"),
+);
 app.use("/docs", swaggerUi.serve, swaggerUi.setup(openApiDocument));
 app.use(routes);
 
