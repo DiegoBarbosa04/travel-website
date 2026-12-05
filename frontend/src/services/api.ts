@@ -6,7 +6,7 @@ export const UNAUTHORIZED_EVENT = "auth:unauthorized";
 const RATE_LIMIT_TOAST_ID = "rate-limit";
 
 export const api = axios.create({
-  baseURL: "http://localhost:3000",
+  baseURL: "/api",
   headers: {
     "Content-Type": "application/json",
   },
