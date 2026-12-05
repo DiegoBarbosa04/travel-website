@@ -3,11 +3,12 @@ services:
     build:
       context: ./backend
       args:
-        DATABASE_URL: ${DATABASE_URL}
+        DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
     ports:
       - "3000:3000"
     environment:
-      DATABASE_URL: ${DATABASE_URL}
+      # Dentro do Compose o banco é o serviço `db`; o DATABASE_URL do .env é para o `npm run dev` local.
+      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
       JWT_SECRET: ${JWT_SECRET}
       DUFFEL_API_KEY: ${DUFFEL_API_KEY}
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID}
