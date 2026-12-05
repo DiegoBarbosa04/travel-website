@@ -4,8 +4,6 @@ services:
       context: ./backend
       args:
         DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
-    ports:
-      - "3000:3000"
     environment:
       # Dentro do Compose o banco é o serviço `db`; o DATABASE_URL do .env é para o `npm run dev` local.
       DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
