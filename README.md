@@ -42,31 +42,36 @@ Plataforma de busca de voos em português (pt-BR) com precificação convertida 
 ## Arquitetura
 
 ```
-┌─────────────┐   HTTP/JSON    ┌──────────────┐   API calls   ┌──────────────────┐
-│  React SPA  │ ─────────────► │  Express API │ ────────────► │   Duffel API     │
-│  (Vite)     │                │   (port 3000)│                └──────────────────┘
-└─────────────┘                │      │       │                ┌──────────────────┐
-        ▲                      │      │       │ ────────────► │ Frankfurter.dev  │
-        │    JWT cookie        │      ▼       │                └──────────────────┘
-        └──────────────────────│  Prisma ORM  │
-                               │      │       │
-                               │      ▼       │
-                               │  PostgreSQL  │
-                               └──────────────┘
+┌────────────┐      ┌──────────────────┐  /api/* (proxy)  ┌──────────────┐   API calls   ┌──────────────────┐
+│ Navegador  │ ───► │  Frontend        │ ───────────────► │  Express API │ ────────────► │   Duffel API     │
+│            │ ◄─── │  nginx (Docker)  │                  │  (port 3000) │                └──────────────────┘
+└────────────┘      │  ou Vite (dev)   │                  │      │       │ ────────────► ┌──────────────────┐
+  JWT em cookie     └──────────────────┘                  │      ▼       │                │ Frankfurter.dev  │
+  (mesma origem)                                          │  Prisma ORM  │                └──────────────────┘
+                                                          │      │       │
+                                                          │      ▼       │
+                                                          │  PostgreSQL  │
+                                                          └──────────────┘
 ```
+
+O navegador só conversa com o frontend. Requisições para `/api/*` são repassadas ao backend com o prefixo removido (`/api/reviews` → `/reviews`): pelo **nginx** no Docker Compose e em produção, e pelo **proxy do Vite** no modo de desenvolvimento. Como site e API ficam na mesma origem, o cookie de sessão é de primeira parte (`HttpOnly`, `SameSite=Lax` e `Secure` em produção), não há necessidade de CORS e o backend não precisa ficar exposto publicamente.
+
+A API também aplica **rate limit** por IP e por usuário (login, cadastro, buscas e escrita de dados), respondendo `429` quando o limite é excedido.
 
 ## Documentação da API
 
-A API é documentada com **OpenAPI 3.1** e servida pelo próprio backend via Swagger UI:
+A API é documentada com **OpenAPI 3.1** e servida pelo próprio backend via Swagger UI, acessível pelo frontend (Docker Compose e modo de desenvolvimento):
 
-- Swagger UI: http://localhost:3000/docs
-- Especificação JSON: http://localhost:3000/docs/openapi.json
+- Swagger UI: http://localhost:5173/api/docs/
+- Especificação JSON: http://localhost:5173/api/docs/openapi.json
+
+No modo de desenvolvimento também dá para abrir direto no backend (http://localhost:3000/docs/); nesse caso, selecione o servidor `http://localhost:3000` no seletor da Swagger UI.
 
 Os corpos de requisição são gerados a partir dos schemas Zod, então a documentação acompanha a validação real da API. Rotas autenticadas usam o cookie `user`: faça login por `POST /auth/login` na própria Swagger UI para testá-las.
 
 ## Endpoints da API
 
-Resumo das rotas disponíveis. Parâmetros, corpos e respostas detalhados estão no [Swagger](#documentação-da-api).
+Resumo das rotas disponíveis. Parâmetros, corpos e respostas detalhados estão no [Swagger](#documentação-da-api). Pelo frontend, todas as rotas ficam sob o prefixo `/api` (ex.: `/api/auth/login`).
 
 ### Autenticação
 | Método | Rota | Descrição |
@@ -113,18 +118,23 @@ Resumo das rotas disponíveis. Parâmetros, corpos e respostas detalhados estão
 
 ### Variáveis de ambiente
 
-Copie `.env.example` para `.env` e preencha os valores:
+Copie `.env.example` para `.env` (na raiz do projeto) e preencha os valores:
 
 ```
-DATABASE_URL=postgresql://user:password@localhost:5432/travel_website
+DATABASE_URL=postgresql://user:password@localhost:5433/travel_website
 DUFFEL_API_KEY=sua_chave_duffel
 JWT_SECRET=seu_segredo_jwt
 GOOGLE_CLIENT_ID=seu_client_id.apps.googleusercontent.com
+PORT=3000
+TRUST_PROXY=0
 VITE_GOOGLE_CLIENT_ID=seu_client_id.apps.googleusercontent.com
 POSTGRES_USER=user
 POSTGRES_PASSWORD=password
 POSTGRES_DB=travel_website
 ```
+
+- `DATABASE_URL` é usada só no modo de desenvolvimento e aponta para o PostgreSQL do Docker Compose, exposto em `localhost:5433`. Use os mesmos valores de `POSTGRES_*`, escritos por extenso. No Docker Compose, o backend monta a própria URL com o host `db`.
+- `TRUST_PROXY` é o número de proxies na frente da API, usado pelo rate limit para identificar o IP real: `0` no desenvolvimento. O Docker Compose já define `1` (nginx).
 
 ### Com Docker Compose
 
@@ -132,11 +142,18 @@ POSTGRES_DB=travel_website
 docker compose up --build
 ```
 
-- Frontend: http://localhost:5173
-- Backend: http://localhost:3000
-- Swagger UI: http://localhost:3000/docs
+- Aplicação: http://localhost:5173
+- Swagger UI: http://localhost:5173/api/docs/
+
+Só o frontend (nginx) fica exposto. O backend é acessado pelo proxy `/api`, sem porta publicada, e o PostgreSQL fica disponível apenas localmente em `127.0.0.1:5433`.
 
 ### Modo de desenvolvimento
+
+**Banco de dados** (PostgreSQL do Docker Compose, na raiz do projeto)
+
+```bash
+docker compose up -d db
+```
 
 **Backend**
 
@@ -147,6 +164,8 @@ npx prisma migrate dev
 npm run dev
 ```
 
+> O `npm run dev` lê o `.env` da raiz, mas os comandos do `prisma` leem o `.env` da pasta atual (`backend/`). Para rodar as migrations, exporte `DATABASE_URL` no terminal ou crie um `backend/.env` com ela.
+
 **Frontend**
 
 ```bash
@@ -155,7 +174,7 @@ npm install
 npm run dev
 ```
 
-Acesse http://localhost:5173.
+Acesse http://localhost:5173. O Vite repassa as chamadas `/api/*` para o backend em `localhost:3000`.
 
 ## Estrutura do projeto
 
@@ -165,7 +184,7 @@ Acesse http://localhost:5173.
 │   └── src/
 │       ├── controllers/  # Handlers das rotas
 │       ├── docs/         # Especificação OpenAPI (Swagger)
-│       ├── middlewares/  # Auth e validação
+│       ├── middlewares/  # Auth, validação e rate limit
 │       ├── providers/    # Integrações com APIs externas
 │       ├── routes/       # Definição de rotas
 │       ├── schemas/      # Validação com Zod
