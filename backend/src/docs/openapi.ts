@@ -45,13 +45,22 @@ export const openApiDocument = {
       "Pelo Swagger UI, faça login primeiro: o navegador guarda o cookie e o envia " +
       "nas rotas protegidas.",
   },
-  servers: [{ url: "http://localhost:3000", description: "Desenvolvimento" }],
+  servers: [
+    { url: "/api", description: "Via frontend (Docker Compose e produção)" },
+    {
+      url: "http://localhost:3000",
+      description: "Backend direto (npm run dev)",
+    },
+  ],
   tags: [
     { name: "Auth", description: "Cadastro, login e sessão do usuário" },
     { name: "Locations", description: "Autocomplete de aeroportos e cidades" },
     { name: "Flights", description: "Busca de ofertas de voos" },
     { name: "Reviews", description: "Avaliações dos usuários" },
-    { name: "History", description: "Histórico de pesquisas do usuário logado" },
+    {
+      name: "History",
+      description: "Histórico de pesquisas do usuário logado",
+    },
   ],
   paths: {
     "/auth/register": {
@@ -87,7 +96,9 @@ export const openApiDocument = {
         responses: {
           200: {
             ...response("Usuário autenticado", ref("User")),
-            headers: { "Set-Cookie": { $ref: "#/components/headers/SessionCookie" } },
+            headers: {
+              "Set-Cookie": { $ref: "#/components/headers/SessionCookie" },
+            },
           },
           400: responseRef("ValidationError"),
           401: response("Credenciais inválidas", ref("Message")),
@@ -112,7 +123,9 @@ export const openApiDocument = {
         responses: {
           200: {
             ...response("Usuário autenticado", ref("User")),
-            headers: { "Set-Cookie": { $ref: "#/components/headers/SessionCookie" } },
+            headers: {
+              "Set-Cookie": { $ref: "#/components/headers/SessionCookie" },
+            },
           },
           400: responseRef("ValidationError"),
           401: response(
@@ -167,7 +180,8 @@ export const openApiDocument = {
             name: "keyword",
             in: "query",
             required: true,
-            description: "Termo de busca (nome da cidade, aeroporto ou código IATA)",
+            description:
+              "Termo de busca (nome da cidade, aeroporto ou código IATA)",
             schema: { type: "string", minLength: 2 },
             example: "São Paulo",
           },
@@ -233,7 +247,9 @@ export const openApiDocument = {
           429: responseRef("TooManyRequests"),
           500: response("Erro no servidor", {
             type: "object",
-            properties: { error: { type: "string", example: "Erro no servidor" } },
+            properties: {
+              error: { type: "string", example: "Erro no servidor" },
+            },
             required: ["error"],
           }),
         },
@@ -385,17 +401,24 @@ export const openApiDocument = {
         type: "apiKey",
         in: "cookie",
         name: "user",
-        description: "JWT de sessão definido por `/auth/login` ou `/auth/google`",
+        description:
+          "JWT de sessão definido por `/auth/login` ou `/auth/google`",
       },
     },
     headers: {
       SessionCookie: {
         description: "Cookie `user` com o JWT de sessão (expira em 5h)",
-        schema: { type: "string", example: "user=eyJhbGciOi...; Max-Age=18000; Path=/" },
+        schema: {
+          type: "string",
+          example: "user=eyJhbGciOi...; Max-Age=18000; Path=/",
+        },
       },
     },
     responses: {
-      ValidationError: response("Dados de entrada inválidos", ref("ValidationError")),
+      ValidationError: response(
+        "Dados de entrada inválidos",
+        ref("ValidationError"),
+      ),
       Unauthorized: response("Sessão ausente ou inválida", ref("Message")),
       ServerError: response("Erro no servidor", ref("Message")),
       TooManyRequests: {
@@ -434,7 +457,10 @@ export const openApiDocument = {
               formErrors: { type: "array", items: { type: "string" } },
               fieldErrors: {
                 type: "object",
-                additionalProperties: { type: "array", items: { type: "string" } },
+                additionalProperties: {
+                  type: "array",
+                  items: { type: "string" },
+                },
               },
             },
             required: ["formErrors", "fieldErrors"],
@@ -454,7 +480,11 @@ export const openApiDocument = {
           id: { type: "string", format: "uuid" },
           firstName: { type: "string", example: "Maria" },
           lastName: { type: "string", example: "Silva" },
-          email: { type: "string", format: "email", example: "maria@email.com" },
+          email: {
+            type: "string",
+            format: "email",
+            example: "maria@email.com",
+          },
         },
         required: ["id", "firstName", "lastName", "email"],
       },
@@ -462,7 +492,10 @@ export const openApiDocument = {
         type: "object",
         properties: {
           id: { type: "string", example: "arp_gru_br" },
-          name: { type: "string", example: "Aeroporto Internacional de Guarulhos" },
+          name: {
+            type: "string",
+            example: "Aeroporto Internacional de Guarulhos",
+          },
           type: { type: "string", enum: ["airport", "city"] },
           iataCode: { type: "string", example: "GRU" },
           cityName: { type: ["string", "null"], example: "São Paulo" },
@@ -509,7 +542,10 @@ export const openApiDocument = {
             required: ["carryOn", "checked"],
           },
           price: { type: "number", description: "Preço total em BRL" },
-          basePrice: { type: ["number", "null"], description: "Tarifa base em BRL" },
+          basePrice: {
+            type: ["number", "null"],
+            description: "Tarifa base em BRL",
+          },
           taxes: { type: ["number", "null"], description: "Taxas em BRL" },
           currency: {
             type: "string",
@@ -562,7 +598,10 @@ export const openApiDocument = {
           origin: { type: "string", example: "GRU" },
           destination: { type: "string", example: "GIG" },
           originName: { type: ["string", "null"], example: "São Paulo" },
-          destinationName: { type: ["string", "null"], example: "Rio de Janeiro" },
+          destinationName: {
+            type: ["string", "null"],
+            example: "Rio de Janeiro",
+          },
           departureDate: {
             type: "string",
             format: "date-time",
